@@ -17,10 +17,13 @@ split, and on where the models fail.
 
 | Member | GitHub | Role / what they are building |
 |---|---|---|
-| Sophia Munoz | [@munozsophia](https://github.com/munozsophia) | **TODO** |
-| Veronica Malusky | [@maluskvp](https://github.com/maluskvp) | **TODO** |
-| Abby Kraft | [@abkatchill](https://github.com/abkatchill) | **TODO** |
-| Jake Martin | [@jakeMartin614](https://github.com/jakeMartin614) | **TODO** |
+| Sophia Munoz | [@munozsophia](https://github.com/munozsophia) | Classical (non-neural) baseline models and the evaluation code that scores every model |
+| Veronica Malusky | [@maluskvp](https://github.com/maluskvp) | Training and testing the models; helps code model generation and performance measurement |
+| Abby Kraft | [@abkatchill](https://github.com/abkatchill) | Data preparation and the train / validation / test splits; helps train the models |
+| Jake Martin | [@jakeMartin614](https://github.com/jakeMartin614) | Code that generates the models; testing through Kaggle |
+
+All members contribute to the literature survey, review each other's code, write an
+individual one-pager, and present part of the final presentation.
 
 ## The Problem
 
@@ -56,21 +59,33 @@ from 1 to 100.
 
 Declared before any training, as the course requires.
 
-1. **Frozen test set.** A test set is held out at the start and evaluated **exactly
-   once**, at the end. All model selection uses a separate validation set.
-2. **Principled split.** The split unit is the pet: near-duplicate photos of the same
-   animal must not appear on both sides of a split, or the model can memorise the
-   animal instead of learning the task. **TODO:** state how photos are grouped by pet
-   (the competition CSV has one row per photo, so this needs a documented method).
-3. **Naive random split for comparison.** We also report the same models under a
-   plain random split. The gap between the two numbers measures how much leakage
-   inflates the score, and is discussed as a finding.
+1. **Three splits from the labelled data.** The 9,912 labelled photos are divided by a
+   script into our own train, validation and test sets. **TODO:** state the split sizes.
+   The Kaggle `test/` folder has only 8 unlabelled images, so it is not used for
+   evaluation.
+2. **Frozen test set.** The test split is drawn once with a fixed random seed (42) and
+   is not looked at during development. Model selection and tuning use the validation
+   split only. The test set is evaluated **exactly once**, at the end.
+3. **Principled (grouped) split.** The unit we split on is a group of near-identical
+   photos, so that nearly identical photos of the same animal never appear on both sides
+   of a split (otherwise the model can memorise the animal instead of learning the
+   task). The competition CSV has one row per photo, so the groups are built from the
+   images: each photo is embedded with an ImageNet-pretrained ResNet50, photos whose
+   embeddings have cosine similarity above a threshold are merged into one group, and
+   whole groups are assigned to a split. **TODO:** state the threshold and how it was
+   chosen (for example, by inspecting duplicate pairs). Any duplicates found, and their
+   effect, are reported.
+4. **Naive random split for comparison.** We also train and evaluate the same models on a
+   plain random split with the same split sizes. The gap between the two results
+   measures how much leakage inflates the score, and is discussed as a finding.
 
 ### Metrics
 
-Regression is reported with **RMSE** (the competition's metric) and **MAE**, plus the
-full distribution of errors (residual histograms, error by score range), not a single
-mean. **TODO:** add any further metric and justify it in the report.
+Regression is reported with **RMSE** (the competition's metric), which weights large
+errors more heavily, and **MAE**, the average size of an error. We look at the full
+distribution of errors (residual histograms, error by score range), not a single mean.
+Every model is compared against the baseline that predicts the training mean.
+**TODO:** add any further metric and justify it in the report.
 
 ### Results
 
@@ -176,8 +191,12 @@ python src/evaluate.py --split frozen_test      # run once, at the end
 - **Reused code.** Any code adapted from another repository is linked here with a
   statement of what we added, changed or removed. **TODO:** list sources, or state that
   there are none.
-- **AI tools.** **TODO:** a short statement of which coding assistants or language models
-  were used and for what, as the course requires.
+- **AI tools.** Claude was used for the first version of the splitting script, which groups
+  near-duplicate images using ResNet50 embeddings and creates the grouped and random
+  train / validation / test splits. All
+  AI-generated code and was reviewed by the team and is adjusted as needed (for
+  example, tuning the duplicate threshold after inspecting duplicate pairs).
+  **TODO:** add any further use of AI tools, as the course requires.
 - **Data.** Images belong to the competition and PetFinder.my and are used under the
   competition rules. Check the license before publishing any image in the report or
   slides.
