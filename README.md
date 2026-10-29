@@ -60,9 +60,9 @@ from 1 to 100.
 Declared before any training, as the course requires.
 
 1. **Three splits from the labelled data.** The 9,912 labelled photos are divided by a
-   script into our own train, validation and test sets. **TODO:** state the split sizes.
-   The Kaggle `test/` folder has only 8 unlabelled images, so it is not used for
-   evaluation.
+   script into our own train, validation and test sets, roughly 70 / 15 / 15 (sizes in
+   the table below). The Kaggle `test/` folder has only 8 unlabelled images, so it is
+   not used for evaluation.
 2. **Frozen test set.** The test split is drawn once with a fixed random seed (42) and
    is not looked at during development. Model selection and tuning use the validation
    split only. The test set is evaluated **exactly once**, at the end.
@@ -72,12 +72,30 @@ Declared before any training, as the course requires.
    task). The competition CSV has one row per photo, so the groups are built from the
    images: each photo is embedded with an ImageNet-pretrained ResNet50, photos whose
    embeddings have cosine similarity above a threshold are merged into one group, and
-   whole groups are assigned to a split. **TODO:** state the threshold and how it was
-   chosen (for example, by inspecting duplicate pairs). Any duplicates found, and their
-   effect, are reported.
+   whole groups are assigned to a split. The pairs found are listed in
+   `duplicate_pairs.csv` (30 pairs, cosine similarity from 0.959 to 0.999), and each
+   photo's group is recorded in the `group_id` column of the grouped split files.
+   **TODO:** state the similarity threshold and how it was chosen (for example, by
+   inspecting duplicate pairs).
 4. **Naive random split for comparison.** We also train and evaluate the same models on a
-   plain random split with the same split sizes. The gap between the two results
+   plain random split with about the same split sizes. The gap between the two results
    measures how much leakage inflates the score, and is discussed as a finding.
+
+| Split file (in `splits/data/splits/`) | Rows | Mean Pawpularity |
+|---|--:|--:|
+| `grouped_train.csv` | 6,935 | 38.1 |
+| `grouped_val.csv` | 1,485 | 37.5 |
+| `grouped_test.csv` | 1,492 | 38.4 |
+| `random_train.csv` | 6,938 | 38.2 |
+| `random_val.csv` | 1,487 | 37.2 |
+| `random_test.csv` | 1,487 | 38.1 |
+
+Each file has the `Id`, the 12 metadata flags, `Pawpularity` and a `group_id` column. No
+photo appears in more than one split within either scheme. Checking the 30 duplicate
+pairs against the splits: in the grouped scheme none of the 30 pairs is split across
+sets, while in the random scheme 12 of the 30 are, which is the leakage the grouped
+split is designed to prevent. The Pawpularity standard deviation is about 20.5 in every
+split, so a model that predicts the training mean will have an RMSE of roughly 20.5.
 
 ### Metrics
 
@@ -111,7 +129,12 @@ CS5131-Computer-Vision-Project/
 ├── train.csv                 # 9,912 rows: Id, 12 metadata flags, Pawpularity
 ├── train/                    # training photos, {Id}.jpg
 ├── test.csv                  # 8 rows, no Pawpularity (unlabelled)
-└── test/                     # 8 test photos, {Id}.jpg
+├── test/                     # 8 test photos, {Id}.jpg
+└── splits/
+    └── data/splits/          # our train / validation / test splits (see Split Protocol)
+        ├── grouped_{train,val,test}.csv
+        ├── random_{train,val,test}.csv
+        └── duplicate_pairs.csv
 ```
 
 Planned additions (**TODO:** keep this list in sync as files are added):
@@ -193,8 +216,7 @@ python src/evaluate.py --split frozen_test      # run once, at the end
   there are none.
 - **AI tools.** Claude was used for the first version of the splitting script, which groups
   near-duplicate images using ResNet50 embeddings and creates the grouped and random
-  train / validation / test splits. All
-  AI-generated code and was reviewed by the team and is adjusted as needed (for
+  train / validation / test splits. All AI-generated code was reviewed by the team and is adjusted as needed (for
   example, tuning the duplicate threshold after inspecting duplicate pairs).
   **TODO:** add any further use of AI tools, as the course requires.
 - **Data.** Images belong to the competition and PetFinder.my and are used under the
