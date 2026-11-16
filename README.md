@@ -197,8 +197,8 @@ python src/evaluate.py --split frozen_test      # run once, at the end
 | | |
 |---|---|
 | Python | 3.10+ (exact versions pinned in `requirements.txt`) |
-| Random seeds | **TODO:** the seed(s) used for splits and training |
-| Hardware | **TODO:** e.g. Colab / Kaggle GPU model |
+| Random seeds | 42 |
+| Hardware | NVIDIA GeForce RTX 3050 Laptop GPU |
 | Compute budget | **TODO:** approximate GPU-hours for the main results |
 
 ## Deliverables and Dates
