@@ -46,28 +46,31 @@ class PetFinderDataset(Dataset):
 class PetFinderNet(nn.Module):
     def __init__(self, num_meta_features=12, hidden_dim=128):
         super(PetFinderNet, self).__init__()
-        self.cnn = models.resnet18(weights=models.ResNet18_Weights.DEFAULT)
-        # freeze pretrained layers (done to avoid fine-tuning overfitting issue)
-        for param in self.cnn.parameters():
-          param.requires_grad = False
-        # Unfreeze layer4
-        for param in self.cnn.layer4.parameters():
-          param.requires_grad = True        
+        self.cnn = models.vit_b_16(weights=models.ViT_B_16_Weights.DEFAULT)
+        # # freeze pretrained layers (done to avoid fine-tuning overfitting issue)
+        # for param in self.cnn.parameters():
+        #   param.requires_grad = False
+        # # Unfreeze layer4
+        # for param in self.cnn.layer4.parameters():
+        #   param.requires_grad = True        
 
-        cnn_out_features = self.cnn.fc.in_features
-        self.cnn.fc = nn.Identity()
+        self.cnn.heads = nn.Identity()
         
         self.meta_branch = nn.Sequential(
-            nn.Linear(num_meta_features, 32), nn.ReLU(),
-            nn.Linear(32, 16), nn.ReLU()
+            nn.Linear(num_meta_features, 64),
+            nn.ReLU(),
+            nn.Dropout(0.2),
+            nn.Linear(64, 32),
+            nn.ReLU()
         )
         self.regressor = nn.Sequential(
-            nn.Linear(cnn_out_features + 16, hidden_dim),
-            nn.BatchNorm1d(hidden_dim),
+            nn.Linear(768 + 32, 256),
             nn.ReLU(),
             nn.Dropout(0.4),
-            nn.Linear(hidden_dim, 1),
-            nn.Sigmoid() # Forces predictions into the [0, 1] range
+            nn.Linear(256, 128),
+            nn.ReLU(),
+            nn.Dropout(0.4),
+            nn.Linear(128, 1)
         )
 
     def forward(self, image, metadata):
@@ -127,11 +130,7 @@ if __name__ == "__main__":
 
     model = PetFinderNet().to(device)
     criterion = nn.MSELoss()
-    optimizer = torch.optim.Adam(([
-      {"params": model.cnn.layer4.parameters(), "lr": 1e-6},
-      {"params": model.regressor.parameters(), "lr": 1e-4},
-      {"params": model.meta_branch.parameters(), "lr": 1e-4}
-    ]), weight_decay=1e-4)
+    optimizer = torch.optim.Adam(model.parameters(), lr=1e-4)
 
     best_rmse = np.inf
     patience = 5
