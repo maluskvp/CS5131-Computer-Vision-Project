@@ -285,8 +285,8 @@ if __name__ == "__main__":
             test_total += targets.numel()
   
             if batch_idx % 9 == 0:
-              print(f"Epoch [{epoch+1}/{epochs}] Val Batch [{batch_idx}/{len(test_loader)}] "
-                    f"Val RMSE: {test_batch_rmse:.4f} | Val MAE: {test_batch_mae:.4f}")
+              print(f"Epoch [{epoch+1}/{epochs}] Test Batch [{batch_idx}/{len(test_loader)}] "
+                    f"Test RMSE: {test_batch_rmse:.4f} | Test MAE: {test_batch_mae:.4f}")
       
               
     test_best_model_avg_rmse = np.sqrt(test_squared_error / test_total)
