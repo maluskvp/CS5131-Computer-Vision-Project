@@ -258,6 +258,7 @@ if __name__ == "__main__":
 
         no_improvement_count = 0
         torch.save(model.state_dict(), "best_model.pth")
+        torch.save(model.state_dict(), f"best_model_frac{int(frac*100):03d}.pth")
         print(f"Current best rmse = {best_rmse}")
       else:
         no_improvement_count += 1
@@ -300,6 +301,48 @@ if __name__ == "__main__":
 
   print(df[["frac", "n_train", "val_rmse"]].assign(drop_from_prev=df.val_rmse.diff()))
 
+  # Duplicate pairs to show data in slides of irreducible error.
+  pairs = pd.read_csv("splits/data/splits/duplicate_pairs.csv")          
+  tr = pd.read_csv("train.csv").set_index("Id")
+  a = tr.loc[pairs["id_a"], "Pawpularity"].values
+  b = tr.loc[pairs["id_b"], "Pawpularity"].values
+  print("mean |score gap|:", np.abs(a - b).mean())
+  print("implied noise sd:", np.sqrt(((a - b) ** 2).mean() / 2))
+
+
+  # For Robustness test we will do the metadata-flag subgroup test on the best model from  the generalization experiment. The best model is the one trained on 100% of the data (frac=1.0).
+  model.load_state_dict(torch.load("best_model_frac100.pth"))
+  model.eval()
+
+  flags = ["Blur", "Collage", "Group", "Human", "Occlusion"]
+  flag_columns = {f: val_dataset.meta_cols.index(f) for f in flags}
+
+  all_squared_error = 0
+  all_total = 0
+  robust_squared_error = {f: [0, 0] for f in flags} 
+  robust_total = {f: [0, 0] for f in flags}
+
+  with torch.no_grad():
+     for batch_idx, (images, meta, targets) in enumerate(val_loader):
+        images = images.to(device)
+        meta = meta.to(device)
+        targets = targets.to(device)
+
+        predictions = model(images, meta)
+        squared_error = (predictions - targets) ** 2
+        all_squared_error += torch.sum(squared_error).item()
+        all_total += targets.numel()
+        for f in flags:
+            flag_on  = meta[:, flag_columns[f]] == 1
+            for v, mask in ((1, flag_on), (0, ~flag_on)):
+                robust_squared_error[f][v] += torch.sum(squared_error[mask]).item()
+                robust_total[f][v] += torch.sum(mask).item()
+
+  print(f"All Val : n={all_total}, RMSE={np.sqrt(all_squared_error / all_total) * 100:.2f}")
+  for f in flags:
+      for v in [1, 0]:
+          robust_avg_rmse = np.sqrt(robust_squared_error[f][v] / robust_total[f][v]) * 100
+          print(f"Flag {f}={v}: n={robust_total[f][v]}, RMSE={robust_avg_rmse:.2f}")
   # #load best model
   # model.load_state_dict(torch.load("best_model.pth"))
 
