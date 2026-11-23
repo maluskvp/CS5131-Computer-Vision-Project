@@ -47,7 +47,7 @@ from 1 to 100.
 | Course component | What we do | Status |
 |---|---|---|
 | Literature survey | Current approaches to image-based popularity / quality regression | 🚧 |
-| Classical baseline (non-neural) | Hand-designed colour and edge features with ridge, SVR and random forest, plus metadata-only and predict-the-mean baselines (see [Classical baseline](#classical-baseline)) | ✅ |
+| Classical baseline (non-neural) | Hand-designed color and edge features with ridge, SVR and random forest, plus metadata-only and predict-the-mean baselines (see [Classical baseline](#classical-baseline)) | ✅ |
 | Learned model | **TODO:** a convolutional network, trained from scratch or fine-tuned | 🚧 |
 | Split protocol | Frozen test set, naive random split versus a principled split | 🚧 |
 | Generalisation study | Error as a function of training-set size; where it saturates | 🚧 |
@@ -102,7 +102,7 @@ split, so a model that predicts the training mean will have an RMSE of roughly 2
 Non-neural models on hand-designed features, in `classical.py` (shared helpers in
 `common.py`).
 
-- **Image features (2,278 numbers per photo):** an 8x8x8 HSV colour histogram
+- **Image features (2,278 numbers per photo):** an 8x8x8 HSV color histogram
   (normalised), HOG edge features on a 128x128 grayscale copy (9 orientations, 16x16
   cells, 2x2 blocks), and the grayscale mean and standard deviation.
 - **Metadata features:** the 12 yes/no flags.
