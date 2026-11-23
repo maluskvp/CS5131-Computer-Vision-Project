@@ -127,9 +127,9 @@ if __name__ == "__main__":
   results = []
 
   for frac in FRACS:
-    train_dataset = PetFinderDataset(csv_file='grouped_train.csv', img_dir='train/', transform=train_transforms, frac = frac, seed=seed)
+    train_dataset = PetFinderDataset(csv_file='splits/data/splits/grouped_train.csv', img_dir='train/', transform=train_transforms, frac = frac, seed=seed)
     print(f"seed {seed} frac {frac}: n_train={len(train_dataset)}, mean={train_dataset.df.Pawpularity.mean():.1f}")
-    val_dataset = PetFinderDataset(csv_file="grouped_val.csv", img_dir="train/", transform=val_transforms)
+    val_dataset = PetFinderDataset(csv_file="splits/data/splits/grouped_val.csv", img_dir="train/", transform=val_transforms)
 
     generator = torch.Generator()
     generator.manual_seed(seed)
@@ -287,8 +287,8 @@ if __name__ == "__main__":
 
   from scipy.optimize import curve_fit
   df = pd.DataFrame(results)
-  g_tr = pd.read_csv('grouped_train.csv')
-  g_va = pd.read_csv('grouped_val.csv')
+  g_tr = pd.read_csv('splits/data/splits/grouped_train.csv')
+  g_va = pd.read_csv('splits/data/splits/grouped_val.csv')
   mean_rmse = np.sqrt(((g_va.Pawpularity - g_tr.Pawpularity.mean())**2).mean())
 
   print(df[["frac", "n_train", "best_epoch", "epochs_run", "train_rmse", "val_rmse", "val_mae"]])
