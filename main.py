@@ -151,86 +151,86 @@ if __name__ == "__main__":
     val_loader = DataLoader(val_dataset, batch_size=32, shuffle=False,num_workers=2, pin_memory=True)
 
 
-  model = PetFinderNet().to(device)
-  criterion = nn.BCEWithLogitsLoss()
+    model = PetFinderNet().to(device)
+    criterion = nn.BCEWithLogitsLoss()
 
-  optimizer = torch.optim.Adam([
-      {
-          "params": list(model.cnn.features[7].parameters()) + list(model.cnn.norm.parameters()),
-          "lr": 1e-5
-      },
-      {
-          "params": model.meta_branch.parameters(),
-          "lr": 1e-4
-      },
-      {
-          "params": model.regressor.parameters(),
-          "lr": 1e-4
-      }
-  ], weight_decay=1e-4)
+    optimizer = torch.optim.Adam([
+        {
+            "params": list(model.cnn.features[7].parameters()) + list(model.cnn.norm.parameters()),
+            "lr": 1e-5
+        },
+        {
+            "params": model.meta_branch.parameters(),
+            "lr": 1e-4
+        },
+        {
+            "params": model.regressor.parameters(),
+            "lr": 1e-4
+        }
+    ], weight_decay=1e-4)
 
-  scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
-      optimizer,
-      mode='min',
-      factor=0.5,
-      patience=2,
-      min_lr=[1e-7, 1e-6, 1e-6]
-  )
-  best_rmse = np.inf
-  best_model_weights = None
-  patience = 7
-  no_improvement_count = 0
-  delta = 1e-4
+    scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
+        optimizer,
+        mode='min',
+        factor=0.5,
+        patience=2,
+        min_lr=[1e-7, 1e-6, 1e-6]
+    )
+    best_rmse = np.inf
+    best_model_weights = None
+    patience = 7
+    no_improvement_count = 0
+    delta = 1e-4
 
-  # THE TRAINING LOOP
-  epochs = 30
-  train_rmse_history = []
-  val_rmse_history = []
+    # THE TRAINING LOOP
+    epochs = 30
+    train_rmse_history = []
+    val_rmse_history = []
 
-  for epoch in range(epochs):
-    model.train()
+    for epoch in range(epochs):
+      model.train()
 
-    running_squared_error = 0.0
-    running_abs_error = 0.0
-    train_total = 0
+      running_squared_error = 0.0
+      running_abs_error = 0.0
+      train_total = 0
 
-    for batch_idx, (images, meta, targets) in enumerate(train_loader):
-        images = images.to(device)
-        meta = meta.to(device)
-        targets = targets.to(device)
+      for batch_idx, (images, meta, targets) in enumerate(train_loader):
+          images = images.to(device)
+          meta = meta.to(device)
+          targets = targets.to(device)
 
-        optimizer.zero_grad()
+          optimizer.zero_grad()
 
-        logits = model(images, meta)
-        loss = criterion(logits, targets)
-        loss.backward()
-        optimizer.step()
+          logits = model(images, meta)
+          loss = criterion(logits, targets)
+          loss.backward()
+          optimizer.step()
 
-        preds = torch.sigmoid(logits.detach())
-        sq_err = (preds - targets) ** 2
-        abs_err = torch.abs(preds - targets)
+          preds = torch.sigmoid(logits.detach())
+          sq_err = (preds - targets) ** 2
+          abs_err = torch.abs(preds - targets)
 
-        batch_rmse = torch.sqrt(torch.mean(sq_err)).item() * 100.0
-        batch_mae = torch.mean(abs_err).item() * 100.0
+          batch_rmse = torch.sqrt(torch.mean(sq_err)).item() * 100.0
+          batch_mae = torch.mean(abs_err).item() * 100.0
 
-        running_squared_error += torch.sum(sq_err).item()
-        running_abs_error += torch.sum(abs_err).item()
-        train_total += targets.numel()
+          running_squared_error += torch.sum(sq_err).item()
+          running_abs_error += torch.sum(abs_err).item()
+          train_total += targets.numel()
 
-        if batch_idx % 50 == 0:
-            print(f"Epoch [{epoch+1}/{epochs}] Train Batch [{batch_idx}/{len(train_loader)}] "
-                  f"BCE Loss: {loss.item():.4f} | Train RMSE: {batch_rmse:.4f} | Train MAE: {batch_mae:.4f}")
+          if batch_idx % 50 == 0:
+              print(f"Epoch [{epoch+1}/{epochs}] Train Batch [{batch_idx}/{len(train_loader)}] "
+                    f"BCE Loss: {loss.item():.4f} | Train RMSE: {batch_rmse:.4f} | Train MAE: {batch_mae:.4f}")
 
-        model.eval()
-        val_squared_error = 0.0
-        val_absolute_error = 0.0
-        val_total = 0
+      model.eval()
+      val_squared_error = 0.0
+      val_absolute_error = 0.0
+      val_total = 0
 
-        with torch.no_grad():
-          for batch_idx, (images, meta, targets) in enumerate(val_loader):
-            images = images.to(device)
-            meta = meta.to(device)
-            targets = targets.to(device)
+      with torch.no_grad():
+        for batch_idx, (images, meta, targets) in enumerate(val_loader):
+          images = images.to(device)
+          meta = meta.to(device)
+          targets = targets.to(device)
 
           logits = model(images, meta)
           preds = torch.sigmoid(logits)
@@ -249,48 +249,48 @@ if __name__ == "__main__":
             print(f"Epoch [{epoch+1}/{epochs}] Val Batch [{batch_idx}/{len(val_loader)}] "
                   f"Val RMSE: {val_batch_rmse:.4f} | Val MAE: {val_batch_mae:.4f}")
 
-    val_avg_rmse = np.sqrt(val_squared_error / val_total)
-    val_avg_mae = val_absolute_error / val_total
-    train_avg_rmse = np.sqrt(running_squared_error / train_total)
-    train_avg_mae = running_abs_error / train_total
+      val_avg_rmse = np.sqrt(val_squared_error / val_total)
+      val_avg_mae = val_absolute_error / val_total
+      train_avg_rmse = np.sqrt(running_squared_error / train_total)
+      train_avg_mae = running_abs_error / train_total
 
-    print(f"--- Epoch {epoch+1} Train Avg RMSE: {train_avg_rmse * 100:.4f} | "
-          f"Train Avg MAE: {train_avg_mae * 100:.4f} | "
-          f"Val Avg RMSE: {val_avg_rmse * 100:.4f} | "
-          f"Val Avg MAE: {val_avg_mae * 100:.4f} ---")
+      print(f"--- Epoch {epoch+1} Train Avg RMSE: {train_avg_rmse * 100:.4f} | "
+            f"Train Avg MAE: {train_avg_mae * 100:.4f} | "
+            f"Val Avg RMSE: {val_avg_rmse * 100:.4f} | "
+            f"Val Avg MAE: {val_avg_mae * 100:.4f} ---")
 
-    # Store on 0-100 scale so the plot matches the printed logs
-    val_rmse_history.append(val_avg_rmse * 100.0)
-    train_rmse_history.append(train_avg_rmse * 100.0)
+      # Store on 0-100 scale so the plot matches the printed logs
+      val_rmse_history.append(val_avg_rmse * 100.0)
+      train_rmse_history.append(train_avg_rmse * 100.0)
 
-    scheduler.step(val_avg_rmse)
+      scheduler.step(val_avg_rmse)
 
-    if val_avg_rmse < best_rmse - delta:
-      best_rmse = val_avg_rmse
-      no_improvement_count = 0
-      best_model_weights = copy.deepcopy(model.state_dict())
-      print(f"Current best Val RMSE = {best_rmse * 100:.4f}")
-    else:
-      no_improvement_count += 1
+      if val_avg_rmse < best_rmse - delta:
+        best_rmse = val_avg_rmse
+        no_improvement_count = 0
+        best_model_weights = copy.deepcopy(model.state_dict())
+        print(f"Current best Val RMSE = {best_rmse * 100:.4f}")
+      else:
+        no_improvement_count += 1
 
-    if no_improvement_count >= patience:
-        print(f"No improvements early stopping at epoch {epoch+1}")
-        break
-    
-  if best_model_weights is not None:
-      torch.save(best_model_weights, "best_model.pth")
-      model.load_state_dict(best_model_weights)
-      print("Saved best model weights to best_model.pth")  
+      if no_improvement_count >= patience:
+          print(f"No improvements early stopping at epoch {epoch+1}")
+          break
+      
+    if best_model_weights is not None:
+        torch.save(best_model_weights, "best_model.pth")
+        model.load_state_dict(best_model_weights)
+        print("Saved best model weights to best_model.pth")  
 
-  plt.figure(figsize=(10, 5))
-  plt.plot(train_rmse_history, label='Training RMSE')
-  plt.plot(val_rmse_history, label='Validation RMSE')
-  plt.xlabel('Epoch')
-  plt.ylabel('RMSE (0-100 scale)')
-  plt.title('Training vs Validation RMSE')
-  plt.legend()
-  plt.grid()
-  plt.show()
+    plt.figure(figsize=(10, 5))
+    plt.plot(train_rmse_history, label='Training RMSE')
+    plt.plot(val_rmse_history, label='Validation RMSE')
+    plt.xlabel('Epoch')
+    plt.ylabel('RMSE (0-100 scale)')
+    plt.title('Training vs Validation RMSE')
+    plt.legend()
+    plt.grid()
+    plt.show()
 
   model.load_state_dict(torch.load("best_model.pth"))
 
