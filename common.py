@@ -9,7 +9,7 @@ import pandas as pd
 SEED = 42
 META_COLS = ['Subject Focus', 'Eyes', 'Face', 'Near', 'Action', 'Accessory', 'Group', 'Collage', 'Human', 'Occlusion', 'Info', 'Blur']
 SPLITS = {
-    'random': ('random_train.csv', 'random_val.csv', 'random_test.csv'),
+    'random': ('splits/data/splits/random_train.csv', 'splits/data/splits/random_val.csv', 'splits/data/splits/random_test.csv'),
     'grouped': ('splits/data/splits/grouped_train.csv',
                 'splits/data/splits/grouped_val.csv',
                 'splits/data/splits/grouped_test.csv'),
