@@ -296,7 +296,7 @@ if __name__ == "__main__":
     plt.grid()
     plt.savefig(f"curve_frac{int(frac*100):03d}_seed{seed}.png")
     plt.close() 
-    results.append({"model": "swin_t", "frac": frac, "seed": seed,"n_train": len(train_dataset), "best_epoch": best_epoch,"epochs_run": epoch + 1, "train_rmse": best_train_rmse * 100,"val_rmse": best_rmse*100, "val_mae": best_val_mae * 100})
+    results.append({"model": "swin_b", "frac": frac, "seed": seed,"n_train": len(train_dataset), "best_epoch": best_epoch,"epochs_run": epoch + 1, "train_rmse": best_train_rmse * 100,"val_rmse": best_rmse*100, "val_mae": best_val_mae * 100})
     pd.DataFrame(results).to_csv("generalization_results.csv", index=False)  # saved every run 
 
 
