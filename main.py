@@ -51,7 +51,7 @@ class PetFinderDataset(Dataset):
 class PetFinderNet(nn.Module):
     def __init__(self, num_meta_features=12, hidden_dim=128):
         super(PetFinderNet, self).__init__()
-        self.cnn = models.swin_b(weights=models.Swin_T_Weights.DEFAULT)
+        self.cnn = models.swin_b(weights=models.Swin_B_Weights.DEFAULT)
         # # freeze pretrained layers (done to avoid fine-tuning overfitting issue)
         for param in self.cnn.parameters():
           param.requires_grad = False
