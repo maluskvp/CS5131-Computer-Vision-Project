@@ -357,7 +357,8 @@ if __name__ == "__main__":
         meta = meta.to(device)
         targets = targets.to(device)
 
-        predictions = model(images, meta)
+        logits = model(images, meta)
+        predictions = torch.sigmoid(logits)
         squared_error = (predictions - targets) ** 2
         all_squared_error += torch.sum(squared_error).item()
         all_total += targets.numel()
