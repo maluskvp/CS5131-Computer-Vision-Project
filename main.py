@@ -1,3 +1,4 @@
+import copy
 import os
 import torch
 import torch.nn as nn
@@ -43,34 +44,46 @@ class PetFinderDataset(Dataset):
       return image, metadata_tensor
 
 # CNN model
+import torch
+import torch.nn as nn
+from torchvision import models
+
+
 class PetFinderNet(nn.Module):
     def __init__(self, num_meta_features=12, hidden_dim=128):
-        super(PetFinderNet, self).__init__()
-        self.cnn = models.swin_t(weights=models.Swin_T_Weights.DEFAULT)
-        # # freeze pretrained layers (done to avoid fine-tuning overfitting issue)
-        for param in self.cnn.parameters():
-          param.requires_grad = False
-        # Unfreeze the final Swin stage
-        for param in self.cnn.features[7].parameters():
-            param.requires_grad = True      
+        super().__init__()
+        self.cnn = models.swin_b(weights=models.Swin_B_Weights.DEFAULT)
 
+        # Freeze all pretrained layers
+        for param in self.cnn.parameters():
+            param.requires_grad = False
+
+        # Unfreeze the final Swin stage and its trailing LayerNorm
+        for param in self.cnn.features[7].parameters():
+            param.requires_grad = True
+        for param in self.cnn.norm.parameters():
+            param.requires_grad = True
+
+
+        img_feature_dim = self.cnn.head.in_features
         self.cnn.head = nn.Identity()
-        
+
         self.meta_branch = nn.Sequential(
             nn.Linear(num_meta_features, 64),
             nn.ReLU(),
             nn.Dropout(0.2),
             nn.Linear(64, 32),
-            nn.ReLU()
+            nn.ReLU(),
         )
+
         self.regressor = nn.Sequential(
-            nn.Linear(768 + 32, 256),
+            nn.Linear(img_feature_dim + 32, hidden_dim * 2),
+            nn.ReLU(),
+            nn.Dropout(0.3),
+            nn.Linear(hidden_dim * 2, hidden_dim),
             nn.ReLU(),
             nn.Dropout(0.5),
-            nn.Linear(256, 128),
-            nn.ReLU(),
-            nn.Dropout(0.5),
-            nn.Linear(128, 1)
+            nn.Linear(hidden_dim, 1),
         )
 
     def forward(self, image, metadata):
@@ -129,10 +142,11 @@ if __name__ == "__main__":
 
 
   model = PetFinderNet().to(device)
-  criterion = nn.MSELoss()
+  criterion = nn.BCEWithLogitsLoss()
+
   optimizer = torch.optim.Adam([
       {
-          "params": model.cnn.features[7].parameters(),
+          "params": list(model.cnn.features[7].parameters()) + list(model.cnn.norm.parameters()),
           "lr": 1e-5
       },
       {
@@ -146,52 +160,56 @@ if __name__ == "__main__":
   ], weight_decay=1e-4)
 
   scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
-    optimizer,
-    mode='min',
-    factor=0.5,
-    patience=2,
-    min_lr=[1e-7, 1e-6, 1e-6]
+      optimizer,
+      mode='min',
+      factor=0.5,
+      patience=2,
+      min_lr=[1e-7, 1e-6, 1e-6]
   )
-
   best_rmse = np.inf
+  best_model_weights = None
   patience = 7
   no_improvement_count = 0
   delta = 1e-4
 
-# THE TRAINING LOOP 
+  # THE TRAINING LOOP
   epochs = 30
   train_rmse_history = []
   val_rmse_history = []
+
   for epoch in range(epochs):
     model.train()
 
-    running_rmse = 0.0
-    running_mae = 0.0
+    running_squared_error = 0.0
+    running_abs_error = 0.0
     train_total = 0
-    
+
     for batch_idx, (images, meta, targets) in enumerate(train_loader):
         images = images.to(device)
         meta = meta.to(device)
         targets = targets.to(device)
-        
+
         optimizer.zero_grad()
-        
-        predictions = model(images, meta)
-        
-        loss = criterion(predictions, targets)
+
+        logits = model(images, meta)
+        loss = criterion(logits, targets)
         loss.backward()
         optimizer.step()
-        
-        batch_rmse = torch.sqrt(loss).item() * 100.0
-        running_rmse += torch.sum((predictions - targets) ** 2).item()
-        
-        running_mae += torch.sum(torch.abs(predictions - targets)).item()
-        batch_mae = torch.mean(torch.abs(predictions - targets)).item() * 100.0
+
+        preds = torch.sigmoid(logits.detach())
+        sq_err = (preds - targets) ** 2
+        abs_err = torch.abs(preds - targets)
+
+        batch_rmse = torch.sqrt(torch.mean(sq_err)).item() * 100.0
+        batch_mae = torch.mean(abs_err).item() * 100.0
+
+        running_squared_error += torch.sum(sq_err).item()
+        running_abs_error += torch.sum(abs_err).item()
         train_total += targets.numel()
-        
+
         if batch_idx % 50 == 0:
             print(f"Epoch [{epoch+1}/{epochs}] Train Batch [{batch_idx}/{len(train_loader)}] "
-                  f"Train RMSE: {batch_rmse:.4f} | Train MAE: {batch_mae:.4f}")
+                  f"BCE Loss: {loss.item():.4f} | Train RMSE: {batch_rmse:.4f} | Train MAE: {batch_mae:.4f}")
 
     model.eval()
     val_squared_error = 0.0
@@ -204,84 +222,89 @@ if __name__ == "__main__":
         meta = meta.to(device)
         targets = targets.to(device)
 
-        predictions = model(images, meta)
+        logits = model(images, meta)
+        preds = torch.sigmoid(logits)
 
-        loss = criterion(predictions, targets)
+        sq_err = (preds - targets) ** 2
+        abs_err = torch.abs(preds - targets)
 
-        val_batch_rmse = torch.sqrt(loss).item() * 100.0
-        val_batch_mae = torch.mean(torch.abs(predictions - targets)).item() * 100.0
+        val_batch_rmse = torch.sqrt(torch.mean(sq_err)).item() * 100.0
+        val_batch_mae = torch.mean(abs_err).item() * 100.0
 
-
-        val_squared_error += torch.sum((predictions - targets) ** 2).item()
-        val_absolute_error += torch.sum(torch.abs(predictions - targets)).item()
+        val_squared_error += torch.sum(sq_err).item()
+        val_absolute_error += torch.sum(abs_err).item()
         val_total += targets.numel()
 
         if batch_idx % 9 == 0:
           print(f"Epoch [{epoch+1}/{epochs}] Val Batch [{batch_idx}/{len(val_loader)}] "
-                f"Val RMSE: {val_batch_rmse:.4f} | Val MAE: {val_batch_mae:.4f}")      
+                f"Val RMSE: {val_batch_rmse:.4f} | Val MAE: {val_batch_mae:.4f}")
 
-    # calculage avg rsme and mae for validation and train
     val_avg_rmse = np.sqrt(val_squared_error / val_total)
     val_avg_mae = val_absolute_error / val_total
-    train_avg_rmse = np.sqrt(running_rmse / train_total)
-    train_avg_mae = running_mae / train_total
+    train_avg_rmse = np.sqrt(running_squared_error / train_total)
+    train_avg_mae = running_abs_error / train_total
 
-    # print the avg rsme and mae
-    print(f"--- Epoch {epoch+1} Train Avg RMSE: {train_avg_rmse * 100:.4f} | Train Avg MAE: {train_avg_mae * 100:.4f} | Val Avg RMSE: {val_avg_rmse* 100:.4f} | Val Avg MAE: {val_avg_mae*100:.4f} ---")
+    print(f"--- Epoch {epoch+1} Train Avg RMSE: {train_avg_rmse * 100:.4f} | "
+          f"Train Avg MAE: {train_avg_mae * 100:.4f} | "
+          f"Val Avg RMSE: {val_avg_rmse * 100:.4f} | "
+          f"Val Avg MAE: {val_avg_mae * 100:.4f} ---")
 
-    # store the avg rmse for plot
-    val_rmse_history.append(val_avg_rmse)
-    train_rmse_history.append(train_avg_rmse)
+    # Store on 0-100 scale so the plot matches the printed logs
+    val_rmse_history.append(val_avg_rmse * 100.0)
+    train_rmse_history.append(train_avg_rmse * 100.0)
 
     scheduler.step(val_avg_rmse)
 
-    # get the best model based on validation
     if val_avg_rmse < best_rmse - delta:
       best_rmse = val_avg_rmse
       no_improvement_count = 0
-      torch.save(model.state_dict(), "best_model.pth")
-      print(f"Current best rmse = {best_rmse}")
+      best_model_weights = copy.deepcopy(model.state_dict())
+      print(f"Current best Val RMSE = {best_rmse * 100:.4f}")
     else:
       no_improvement_count += 1
-    # stop training if no improvements
-    if(no_improvement_count >= patience):
-        print(f"No improvements early stopping at epoch {epoch+1}") 
+
+    if no_improvement_count >= patience:
+        print(f"No improvements early stopping at epoch {epoch+1}")
         break
     
-    # TRAINING DONE
+  if best_model_weights is not None:
+      torch.save(best_model_weights, "best_model.pth")
+      model.load_state_dict(best_model_weights)
+      print("Saved best model weights to best_model.pth")  
+  end_time = time.perf_counter()
+  elapsed_seconds = end_time - start_time
+  elapsed_hours = elapsed_seconds / 3600
+  num_gpus = torch.cuda.device_count() if torch.cuda.is_available() else 1
+  gpu_hours = elapsed_hours * num_gpus
 
-  # plot RMSE
+  print(f"Elapsed Time: {elapsed_seconds:.2f} seconds ({elapsed_hours:.6f} hours)")
+  print(f"GPUs Used:    {num_gpus}")
+  print(f"Total Cost:   {gpu_hours:.6f} GPU-hours")
+
   plt.figure(figsize=(10, 5))
-
   plt.plot(train_rmse_history, label='Training RMSE')
   plt.plot(val_rmse_history, label='Validation RMSE')
   plt.xlabel('Epoch')
-  plt.ylabel('RMSE')
+  plt.ylabel('RMSE (0-100 scale)')
   plt.title('Training vs Validation RMSE')
   plt.legend()
   plt.grid()
   plt.show()
 
-  
-  #load best model
   model.load_state_dict(torch.load("best_model.pth"))
 
-  # EVAL TEST ON BEST MODEL W random_test.csv
-
   test_transform = transforms.Compose([
-      transforms.Resize((224,224)),
+      transforms.Resize((224, 224)),
       transforms.ToTensor(),
-      transforms.Normalize(mean=[0.495,0.456,0.406], std=[0.229, 0.224, 0.225])
+      transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
   ])
 
   test_dataset = PetFinderDataset(csv_file="random_test.csv", img_dir="train/", transform=test_transform)
   test_loader = DataLoader(test_dataset, batch_size=32, shuffle=False, num_workers=2)
 
   model.eval()
-  results = []
-
-  test_squared_error = 0
-  test_absolute_error = 0
+  test_squared_error = 0.0
+  test_absolute_error = 0.0
   test_total = 0
 
   with torch.no_grad():
@@ -290,37 +313,25 @@ if __name__ == "__main__":
           metas = metas.to(device)
           targets = targets.to(device)
 
-          predictions = model(imgs, metas)
+          logits = model(imgs, metas)
+          preds = torch.sigmoid(logits)
 
-          loss = criterion(predictions, targets)
+          sq_err = (preds - targets) ** 2
+          abs_err = torch.abs(preds - targets)
 
-          test_batch_rmse = torch.sqrt(loss).item() * 100.0
-          test_batch_mae = torch.mean(torch.abs(predictions - targets)).item() * 100.0
+          test_batch_rmse = torch.sqrt(torch.mean(sq_err)).item() * 100.0
+          test_batch_mae = torch.mean(abs_err).item() * 100.0
 
-
-          test_squared_error += torch.sum((predictions - targets) ** 2).item()
-          test_absolute_error += torch.sum(torch.abs(predictions - targets)).item()
+          test_squared_error += torch.sum(sq_err).item()
+          test_absolute_error += torch.sum(abs_err).item()
           test_total += targets.numel()
 
           if batch_idx % 9 == 0:
-            print(f"Epoch [{epoch+1}/{epochs}] Test Batch [{batch_idx}/{len(test_loader)}] "
+            print(f"Test Batch [{batch_idx}/{len(test_loader)}] "
                   f"Test RMSE: {test_batch_rmse:.4f} | Test MAE: {test_batch_mae:.4f}")
-    
-            
-  test_best_model_avg_rmse = np.sqrt(test_squared_error / test_total)
-  test_best_model_avg_mae = test_absolute_error / test_total
-  print(f"Test RMSE: {test_best_model_avg_rmse} | Test MAE: {test_best_model_avg_mae}")
+
+  test_best_model_avg_rmse = np.sqrt(test_squared_error / test_total) * 100.0
+  test_best_model_avg_mae = (test_absolute_error / test_total) * 100.0
+  print(f"Test RMSE: {test_best_model_avg_rmse:.4f} | Test MAE: {test_best_model_avg_mae:.4f}")
 
 
-  end_time = time.perf_counter()
-
-  elapsed_seconds = end_time - start_time
-  elapsed_hours = elapsed_seconds / 3600
-
-  num_gpus = torch.cuda.device_count() if torch.cuda.is_available() else 1
-
-  gpu_hours = elapsed_hours * num_gpus
-
-  print(f"Elapsed Time: {elapsed_seconds:.2f} seconds ({elapsed_hours:.6f} hours)")
-  print(f"GPUs Used:    {num_gpus}")
-  print(f"Total Cost:   {gpu_hours:.6f} GPU-hours")
