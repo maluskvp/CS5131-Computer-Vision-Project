@@ -336,15 +336,15 @@ if __name__ == "__main__":
   print(f"Test RMSE: {test_best_model_avg_rmse:.4f} | Test MAE: {test_best_model_avg_mae:.4f}")
 
 
-end_time = time.perf_counter()
+  end_time = time.perf_counter()
 
-elapsed_seconds = end_time - start_time
-elapsed_hours = elapsed_seconds / 3600
+  elapsed_seconds = end_time - start_time
+  elapsed_hours = elapsed_seconds / 3600
 
-num_gpus = torch.cuda.device_count() if torch.cuda.is_available() else 1
+  num_gpus = torch.cuda.device_count() if torch.cuda.is_available() else 1
 
-gpu_hours = elapsed_hours * num_gpus
+  gpu_hours = elapsed_hours * num_gpus
 
-print(f"Elapsed Time: {elapsed_seconds:.2f} seconds ({elapsed_hours:.6f} hours)")
-print(f"GPUs Used:    {num_gpus}")
-print(f"Total Cost:   {gpu_hours:.6f} GPU-hours")
+  print(f"Elapsed Time: {elapsed_seconds:.2f} seconds ({elapsed_hours:.6f} hours)")
+  print(f"GPUs Used:    {num_gpus}")
+  print(f"Total Cost:   {gpu_hours:.6f} GPU-hours")
