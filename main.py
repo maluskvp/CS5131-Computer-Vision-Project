@@ -268,7 +268,11 @@ if __name__ == "__main__":
       if val_avg_rmse < best_rmse - delta:
         best_rmse = val_avg_rmse
         no_improvement_count = 0
-        best_model_weights = copy.deepcopy(model.state_dict())
+        best_epoch = epoch + 1
+        best_train_rmse = train_avg_rmse
+        best_val_mae = val_avg_mae
+        best_model_frac_weights = copy.deepcopy(model.state_dict())
+        torch.save(model.state_dict(), f"best_model_frac{int(frac*100):03d}.pth")
         print(f"Current best Val RMSE = {best_rmse * 100:.4f}")
       else:
         no_improvement_count += 1
@@ -278,7 +282,7 @@ if __name__ == "__main__":
           break
       
     if best_model_weights is not None:
-        torch.save(best_model_weights, "best_model.pth")
+        torch.save(best_model_weights, f"best_model_frac{int(frac*100):03d}.pth")
         model.load_state_dict(best_model_weights)
         print("Saved best model weights to best_model.pth")  
 
@@ -290,9 +294,48 @@ if __name__ == "__main__":
     plt.title('Training vs Validation RMSE')
     plt.legend()
     plt.grid()
-    plt.show()
+    plt.savefig(f"curve_frac{int(frac*100):03d}_seed{seed}.png")
+    plt.close() 
+    results.append({"model": "swin_t", "frac": frac, "seed": seed,"n_train": len(train_dataset), "best_epoch": best_epoch,"epochs_run": epoch + 1, "train_rmse": best_train_rmse * 100,"val_rmse": best_rmse*100, "val_mae": best_val_mae * 100})
+    pd.DataFrame(results).to_csv("generalization_results.csv", index=False)  # saved every run 
 
-  model.load_state_dict(torch.load("best_model.pth"))
+
+  from scipy.optimize import curve_fit
+  df = pd.DataFrame(results)
+  g_tr = pd.read_csv('splits/data/splits/grouped_train.csv')
+  g_va = pd.read_csv('splits/data/splits/grouped_val.csv')
+  mean_rmse = np.sqrt(((g_va.Pawpularity - g_tr.Pawpularity.mean())**2).mean())
+
+  print(df[["frac", "n_train", "best_epoch", "epochs_run", "train_rmse", "val_rmse", "val_mae"]])
+  plt.figure(figsize=(7, 4.5))
+  plt.plot(df.n_train, df.val_rmse, "o-", label="Swin-T (seed 42)")
+  plt.axhline(mean_rmse, color="gray", ls="--", label=f"predict training mean ({mean_rmse:.1f})")
+  plt.xscale("log"); plt.xlabel("Training images"); plt.ylabel("Validation RMSE (Pawpularity points)")
+  plt.legend(); plt.grid(alpha=0.3); plt.tight_layout()
+  plt.savefig("generalization_curve.png", dpi=200)
+
+  print(df[["frac", "n_train", "val_rmse"]].assign(drop_from_prev=df.val_rmse.diff()))
+
+  # Duplicate pairs to show data in slides of irreducible error.
+  pairs = pd.read_csv("splits/data/splits/duplicate_pairs.csv")          
+  tr = pd.read_csv("train.csv").set_index("Id")
+  a = tr.loc[pairs["id_a"], "Pawpularity"].values
+  b = tr.loc[pairs["id_b"], "Pawpularity"].values
+  print("mean |score gap|:", np.abs(a - b).mean())
+  print("implied noise sd:", np.sqrt(((a - b) ** 2).mean() / 2))
+
+
+  # For Robustness test we will do the metadata-flag subgroup test on the best model from  the generalization experiment. The best model is the one trained on 100% of the data (frac=1.0).
+  model.load_state_dict(torch.load("best_model_frac100.pth"))
+  model.eval()
+
+  flags = ["Blur", "Collage", "Group", "Human", "Occlusion"]
+  flag_columns = {f: val_dataset.meta_cols.index(f) for f in flags}
+
+  all_squared_error = 0
+  all_total = 0
+  robust_squared_error = {f: [0, 0] for f in flags} 
+  robust_total = {f: [0, 0] for f in flags}
 
   test_transform = transforms.Compose([
       transforms.Resize((224, 224)),
@@ -314,26 +357,22 @@ if __name__ == "__main__":
         meta = meta.to(device)
         targets = targets.to(device)
 
-        logits = model(images, meta)
-        preds = torch.sigmoid(logits)
+        predictions = model(images, meta)
+        squared_error = (predictions - targets) ** 2
+        all_squared_error += torch.sum(squared_error).item()
+        all_total += targets.numel()
+        for f in flags:
+            flag_on  = meta[:, flag_columns[f]] == 1
+            for v, mask in ((1, flag_on), (0, ~flag_on)):
+                robust_squared_error[f][v] += torch.sum(squared_error[mask]).item()
+                robust_total[f][v] += torch.sum(mask).item()
 
-        sq_err = (preds - targets) ** 2
-        abs_err = torch.abs(preds - targets)
+  print(f"All Val : n={all_total}, RMSE={np.sqrt(all_squared_error / all_total) * 100:.2f}")
+  for f in flags:
+      for v in [1, 0]:
+          robust_avg_rmse = np.sqrt(robust_squared_error[f][v] / robust_total[f][v]) * 100
+          print(f"Flag {f}={v}: n={robust_total[f][v]}, RMSE={robust_avg_rmse:.2f}")
 
-        test_batch_rmse = torch.sqrt(torch.mean(sq_err)).item() * 100.0
-        test_batch_mae = torch.mean(abs_err).item() * 100.0
-
-        test_squared_error += torch.sum(sq_err).item()
-        test_absolute_error += torch.sum(abs_err).item()
-        test_total += targets.numel()
-
-        if batch_idx % 9 == 0:
-          print(f"Test Batch [{batch_idx}/{len(test_loader)}] "
-                f"Test RMSE: {test_batch_rmse:.4f} | Test MAE: {test_batch_mae:.4f}")
-
-  test_best_model_avg_rmse = np.sqrt(test_squared_error / test_total) * 100.0
-  test_best_model_avg_mae = (test_absolute_error / test_total) * 100.0
-  print(f"Test RMSE: {test_best_model_avg_rmse:.4f} | Test MAE: {test_best_model_avg_mae:.4f}")
 
 
   end_time = time.perf_counter()
