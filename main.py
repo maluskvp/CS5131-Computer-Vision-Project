@@ -221,33 +221,33 @@ if __name__ == "__main__":
             print(f"Epoch [{epoch+1}/{epochs}] Train Batch [{batch_idx}/{len(train_loader)}] "
                   f"BCE Loss: {loss.item():.4f} | Train RMSE: {batch_rmse:.4f} | Train MAE: {batch_mae:.4f}")
 
-      model.eval()
-      val_squared_error = 0.0
-      val_absolute_error = 0.0
-      val_total = 0
+        model.eval()
+        val_squared_error = 0.0
+        val_absolute_error = 0.0
+        val_total = 0
 
-      with torch.no_grad():
-        for batch_idx, (images, meta, targets) in enumerate(val_loader):
-          images = images.to(device)
-          meta = meta.to(device)
-          targets = targets.to(device)
+        with torch.no_grad():
+          for batch_idx, (images, meta, targets) in enumerate(val_loader):
+            images = images.to(device)
+            meta = meta.to(device)
+            targets = targets.to(device)
 
-        logits = model(images, meta)
-        preds = torch.sigmoid(logits)
+          logits = model(images, meta)
+          preds = torch.sigmoid(logits)
 
-        sq_err = (preds - targets) ** 2
-        abs_err = torch.abs(preds - targets)
+          sq_err = (preds - targets) ** 2
+          abs_err = torch.abs(preds - targets)
 
-        val_batch_rmse = torch.sqrt(torch.mean(sq_err)).item() * 100.0
-        val_batch_mae = torch.mean(abs_err).item() * 100.0
+          val_batch_rmse = torch.sqrt(torch.mean(sq_err)).item() * 100.0
+          val_batch_mae = torch.mean(abs_err).item() * 100.0
 
-        val_squared_error += torch.sum(sq_err).item()
-        val_absolute_error += torch.sum(abs_err).item()
-        val_total += targets.numel()
+          val_squared_error += torch.sum(sq_err).item()
+          val_absolute_error += torch.sum(abs_err).item()
+          val_total += targets.numel()
 
-        if batch_idx % 9 == 0:
-          print(f"Epoch [{epoch+1}/{epochs}] Val Batch [{batch_idx}/{len(val_loader)}] "
-                f"Val RMSE: {val_batch_rmse:.4f} | Val MAE: {val_batch_mae:.4f}")
+          if batch_idx % 9 == 0:
+            print(f"Epoch [{epoch+1}/{epochs}] Val Batch [{batch_idx}/{len(val_loader)}] "
+                  f"Val RMSE: {val_batch_rmse:.4f} | Val MAE: {val_batch_mae:.4f}")
 
     val_avg_rmse = np.sqrt(val_squared_error / val_total)
     val_avg_mae = val_absolute_error / val_total
@@ -263,7 +263,7 @@ if __name__ == "__main__":
     val_rmse_history.append(val_avg_rmse * 100.0)
     train_rmse_history.append(train_avg_rmse * 100.0)
 
-      scheduler.step(val_avg_rmse)
+    scheduler.step(val_avg_rmse)
 
     if val_avg_rmse < best_rmse - delta:
       best_rmse = val_avg_rmse
@@ -281,15 +281,6 @@ if __name__ == "__main__":
       torch.save(best_model_weights, "best_model.pth")
       model.load_state_dict(best_model_weights)
       print("Saved best model weights to best_model.pth")  
-  end_time = time.perf_counter()
-  elapsed_seconds = end_time - start_time
-  elapsed_hours = elapsed_seconds / 3600
-  num_gpus = torch.cuda.device_count() if torch.cuda.is_available() else 1
-  gpu_hours = elapsed_hours * num_gpus
-
-  print(f"Elapsed Time: {elapsed_seconds:.2f} seconds ({elapsed_hours:.6f} hours)")
-  print(f"GPUs Used:    {num_gpus}")
-  print(f"Total Cost:   {gpu_hours:.6f} GPU-hours")
 
   plt.figure(figsize=(10, 5))
   plt.plot(train_rmse_history, label='Training RMSE')
@@ -323,22 +314,22 @@ if __name__ == "__main__":
         meta = meta.to(device)
         targets = targets.to(device)
 
-          logits = model(imgs, metas)
-          preds = torch.sigmoid(logits)
+        logits = model(images, meta)
+        preds = torch.sigmoid(logits)
 
-          sq_err = (preds - targets) ** 2
-          abs_err = torch.abs(preds - targets)
+        sq_err = (preds - targets) ** 2
+        abs_err = torch.abs(preds - targets)
 
-          test_batch_rmse = torch.sqrt(torch.mean(sq_err)).item() * 100.0
-          test_batch_mae = torch.mean(abs_err).item() * 100.0
+        test_batch_rmse = torch.sqrt(torch.mean(sq_err)).item() * 100.0
+        test_batch_mae = torch.mean(abs_err).item() * 100.0
 
-          test_squared_error += torch.sum(sq_err).item()
-          test_absolute_error += torch.sum(abs_err).item()
-          test_total += targets.numel()
+        test_squared_error += torch.sum(sq_err).item()
+        test_absolute_error += torch.sum(abs_err).item()
+        test_total += targets.numel()
 
-          if batch_idx % 9 == 0:
-            print(f"Test Batch [{batch_idx}/{len(test_loader)}] "
-                  f"Test RMSE: {test_batch_rmse:.4f} | Test MAE: {test_batch_mae:.4f}")
+        if batch_idx % 9 == 0:
+          print(f"Test Batch [{batch_idx}/{len(test_loader)}] "
+                f"Test RMSE: {test_batch_rmse:.4f} | Test MAE: {test_batch_mae:.4f}")
 
   test_best_model_avg_rmse = np.sqrt(test_squared_error / test_total) * 100.0
   test_best_model_avg_mae = (test_absolute_error / test_total) * 100.0
