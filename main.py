@@ -79,7 +79,7 @@ class PetFinderNet(nn.Module):
         self.regressor = nn.Sequential(
             nn.Linear(img_feature_dim + 32, hidden_dim * 2),
             nn.ReLU(),
-            nn.Dropout(0.3),
+            nn.Dropout(0.5),
             nn.Linear(hidden_dim * 2, hidden_dim),
             nn.ReLU(),
             nn.Dropout(0.5),
@@ -289,7 +289,8 @@ if __name__ == "__main__":
   plt.title('Training vs Validation RMSE')
   plt.legend()
   plt.grid()
-  plt.show()
+  plt.savefig(f"Training_vs_Validation.png")
+  plt.close() 
 
   model.load_state_dict(torch.load("best_model.pth"))
 
