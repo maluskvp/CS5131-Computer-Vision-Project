@@ -143,7 +143,7 @@ if __name__ == "__main__":
       val_csv = 'splits/data/splits/random_val.csv'
       test_csv = 'splits/data/splits/random_test.csv'
     else:
-      print("\nUsing Naive Random Split")
+      print("\nPrincipled (grouped) split")
       train_csv = 'splits/data/splits/grouped_train.csv'
       val_csv = 'splits/data/splits/grouped_val.csv'
       test_csv = 'splits/data/splits/grouped_test.csv'
