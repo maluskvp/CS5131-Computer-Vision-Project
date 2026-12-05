@@ -218,9 +218,6 @@ data-use rules. To work from a fresh clone without the data files:
 
    (or download the files from the website and unzip them there).
 
-<!-- TODO (maintainers): course rule R12 and the Kaggle rules say not to redistribute
-     the dataset. If the data is committed, move it to a gitignored data/ folder and
-     update the paths here and in main.py before the repository is shared or submitted. -->
 
 ### 3. Reproduce The Main Result
 
