@@ -297,7 +297,7 @@ if __name__ == "__main__":
     plt.title('Training vs Validation RMSE')
     plt.legend()
     plt.grid()
-    plt.savefig(f"Training_vs_Validation.png")
+    plt.savefig(f"Training_vs_Validation_{x}.png")
     plt.close() 
 
     model.load_state_dict(torch.load(best_model_weights))
