@@ -51,7 +51,7 @@ from 1 to 100.
 | Learned model | SWIN_B Transformer | ✅ |
 | Split protocol | Frozen test set, naive random split versus a principled split | ✅ |
 | Generalisation study | Error as a function of training-set size; where it saturates | ✅ |
-| Robustness analysis | **TODO:** the change in capture conditions we evaluate under (e.g. the metadata flags `Blur`, `Collage`, `Group`) | 🚧 |
+| Robustness analysis | The change in capture conditions we evaluate under (e.g. the metadata flags `Blur`, `Collage`, `Group`) | ✅ |
 | Error analysis with images | Worst predictions shown and grouped by what they have in common; `evaluate.py` produces the figures for any model's predictions | ✅ (classical done) |
 | Reproducibility | Environment, fixed seeds, compute budget, one command per main result | ✅ |
 
@@ -75,8 +75,7 @@ Declared before any training, as the course requires.
    whole groups are assigned to a split. The pairs found are listed in
    `duplicate_pairs.csv` (30 pairs, cosine similarity from 0.959 to 0.999), and each
    photo's group is recorded in the `group_id` column of the grouped split files.
-   **TODO:** state the similarity threshold and how it was chosen (for example, by
-   inspecting duplicate pairs).
+   The threshold is 0.95 and was chosen by inspecting duplicate pairs. Pairs above the cutoff were near-identical photos so    we merged them. A lower threshold would find more pairs but risk merging different animals. A higher threshold is safer but has the chance to miss a few more duplicates.
 4. **Naive random split for comparison.** We also train and evaluate the same models on a
    plain random split with about the same split sizes. The gap between the two results
    measures how much leakage inflates the score, and is discussed as a finding.
