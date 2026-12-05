@@ -46,14 +46,14 @@ from 1 to 100.
 
 | Course component | What we do | Status |
 |---|---|---|
-| Literature survey | Current approaches to image-based popularity / quality regression | 🚧 |
+| Literature survey | Current approaches to image-based popularity / quality regression | ✅ |
 | Classical baseline (non-neural) | Hand-designed color and edge features with ridge, SVR and random forest, plus metadata-only and predict-the-mean baselines (see [Classical baseline](#classical-baseline)) | ✅ |
-| Learned model | **TODO:** a convolutional network, trained from scratch or fine-tuned | 🚧 |
-| Split protocol | Frozen test set, naive random split versus a principled split | 🚧 |
-| Generalisation study | Error as a function of training-set size; where it saturates | 🚧 |
+| Learned model | SWIN_B Transformer | ✅ |
+| Split protocol | Frozen test set, naive random split versus a principled split | ✅ |
+| Generalisation study | Error as a function of training-set size; where it saturates | ✅ |
 | Robustness analysis | **TODO:** the change in capture conditions we evaluate under (e.g. the metadata flags `Blur`, `Collage`, `Group`) | 🚧 |
-| Error analysis with images | Worst predictions shown and grouped by what they have in common; `evaluate.py` produces the figures for any model's predictions | 🚧 (classical done) |
-| Reproducibility | Environment, fixed seeds, compute budget, one command per main result | 🚧 |
+| Error analysis with images | Worst predictions shown and grouped by what they have in common; `evaluate.py` produces the figures for any model's predictions | ✅ (classical done) |
+| Reproducibility | Environment, fixed seeds, compute budget, one command per main result | ✅ |
 
 ### Split Protocol
 
