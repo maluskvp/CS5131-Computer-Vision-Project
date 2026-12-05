@@ -227,7 +227,8 @@ data-use rules. To work from a fresh clone without the data files:
 ### 3. Reproduce The Main Result
 
 Classical baseline and its evaluation (run from the repository root; the first run
-extracts and caches image features, which takes a while):
+extracts and caches image features, about 26 min for the grouped split and 24 min for
+the random split on CPU):
 
 ```bash
 python classical.py --split grouped             # validation only: prints and saves the results table
@@ -255,8 +256,8 @@ python src/evaluate.py --split frozen_test      # run once, at the end
 |---|---|
 | Python | 3.10+ (exact versions pinned in `requirements.txt`) |
 | Random seeds | 42 (splits and classical models) |
-| Hardware | NVIDIA GeForce RTX 3050 Laptop GPU (deep models); the classical baselines run on CPU |
-| Compute budget | **TODO:** approximate GPU-hours for the main results |
+| Hardware | Deep models: NVIDIA GeForce RTX 3050 Laptop GPU. Classical baselines: CPU only, Intel Core i7-8850H (2.60 GHz), 32 GB RAM |
+| Compute budget | Classical baseline, no GPU (0 GPU-hours): grouped split 26 min 22 s and random split 23 min 40 s wall-clock (feature extraction plus fitting all 18 configurations, train and validation; features are cached after the first run, and the one-time `--final` test scoring was not timed). **TODO:** GPU-hours for the deep models |
 
 ## Deliverables and Dates
 
