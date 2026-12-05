@@ -173,6 +173,7 @@ CS5131-Computer-Vision-Project/
         ├── random_{train,val,test}.csv
         ├── grouped_{train,val,test}.csv
         └── duplicate_pairs.csv
+└── Written Work and Presentation/      #contains all the one-pagers from the team and the presentation powerpoint
 
 ```
 
