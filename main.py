@@ -131,8 +131,8 @@ if __name__ == "__main__":
       transforms.Normalize(mean=[0.485,0.456,0.406], std=[0.229, 0.224, 0.225])
   ])
 
-  train_dataset = PetFinderDataset(csv_file='random_train.csv', img_dir='train/', transform=train_transforms)
-  val_dataset = PetFinderDataset(csv_file="random_val.csv", img_dir="train/", transform=val_transforms)
+  train_dataset = PetFinderDataset(csv_file='splits/data/splits/random_train.csv', img_dir='train/', transform=train_transforms)
+  val_dataset = PetFinderDataset(csv_file="splits/data/splits/random_val.csv", img_dir="train/", transform=val_transforms)
 
   generator = torch.Generator()
   generator.manual_seed(seed)
@@ -300,7 +300,7 @@ if __name__ == "__main__":
       transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
   ])
 
-  test_dataset = PetFinderDataset(csv_file="random_test.csv", img_dir="train/", transform=test_transform)
+  test_dataset = PetFinderDataset(csv_file="splits/data/splits/random_test.csv", img_dir="train/", transform=test_transform)
   test_loader = DataLoader(test_dataset, batch_size=32, shuffle=False, num_workers=2)
 
   model.eval()

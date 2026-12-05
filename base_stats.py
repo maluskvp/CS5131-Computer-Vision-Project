@@ -2,9 +2,9 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 
-train_df = pd.read_csv("random_train.csv")
-val_df = pd.read_csv("random_val.csv")
-test_df = pd.read_csv("random_test.csv")
+train_df = pd.read_csv("splits/data/splits/random_train.csv")
+val_df = pd.read_csv("splits/data/splits/random_val.csv")
+test_df = pd.read_csv("splits/data/splits/random_test.csv")
 
 target_col = "Pawpularity"
 
