@@ -125,7 +125,6 @@ Regression is reported with **RMSE** (the competition's metric), which weights l
 errors more heavily, and **MAE**, the average size of an error. We look at the full
 distribution of errors (residual histograms, error by score range), not a single mean.
 Every model is compared against the baseline that predicts the training mean.
-**TODO:** add any further metric and justify it in the report.
 
 ### Results
 
@@ -271,8 +270,7 @@ python test_best_model.py
 ## Attribution, AI Use and Data Compliance
 
 - **Reused code.** Any code adapted from another repository is linked here with a
-  statement of what we added, changed or removed. **TODO:** list sources, or state that
-  there are none.
+  statement of what we added, changed or removed. 
 - **AI tools.** Claude was used for the first version of the splitting script, which groups
   near-duplicate images using ResNet50 embeddings and creates the grouped and random
   train / validation / test splits. All AI-generated code was reviewed by the team and is adjusted as needed (for
